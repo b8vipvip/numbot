@@ -420,7 +420,10 @@
     else if (node.hasAttribute('data-copy')) copyLink(location.hash);
     else if (node.getAttribute('href')?.startsWith('#') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
       e.preventDefault();
+      const focusLandingHeading = nav.contains(node) && menu.getClientRects().length > 0
+        && ['#home', '#scenes', '#about'].includes(node.hash);
       navigate(node.hash);
+      if (focusLandingHeading) $(node.hash + ' :is(h1, h2)').focus({preventScroll:true});
     }
   });
   function search() {
