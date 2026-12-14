@@ -73,15 +73,20 @@
     target.hidden = false;
     feedbackTimer = setTimeout(() => { target.hidden = true; }, 2400);
   }
+  let latestCopyRequest = 0;
   async function copyLink(hash) {
-    const url = new URL(location.href);
+    const request = ++latestCopyRequest;
+    const originHref = location.href;
+    const isCurrent = () => request === latestCopyRequest && originHref === location.href;
+    const url = new URL(originHref);
     url.search = '';
     url.hash = hash;
     if (url.protocol === 'file:') return notify('本地文件无法分享，请在网站中复制链接');
     try {
       await navigator.clipboard.writeText(url.href);
-      notify('链接已复制');
+      if (isCurrent()) notify('链接已复制');
     } catch {
+      if (!isCurrent()) return;
       $('#copy-text').value = url.href;
       $('#manual-copy').showModal();
       $('#copy-text').select();
