@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const products = globalThis.numbotCatalog;
+  if (!Array.isArray(products) || !globalThis.numbotDirectory) return;
   const $ = selector => document.querySelector(selector);
   const all = selector => [...document.querySelectorAll(selector)];
   const {groups, pageSize, maxCompare, makeCatalog, directoryHash, productHash, compareHash} = globalThis.numbotDirectory;
@@ -445,4 +446,5 @@
   window.addEventListener('scroll', updateNav, {passive:true});
   window.addEventListener('resize', updateNav);
   showPage();
+  $('#catalog-fallback').hidden = true;
 })();
