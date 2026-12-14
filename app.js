@@ -283,7 +283,11 @@
     syncTray();
     if (selected.length === maxCompare) notify('已选满三个项目，移除一个后可继续添加');
   });
-  $('#clear-compare').addEventListener('click', () => { selected = []; syncTray(); });
+  $('#clear-compare').addEventListener('click', () => {
+    selected = [];
+    syncTray();
+    query.focus({preventScroll:true});
+  });
   $('#selection').addEventListener('click', e => {
     const button = e.target.closest('[data-remove]');
     if (!button) return;
