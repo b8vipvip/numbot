@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>numbot · 让 AI 成为你的工作搭档</title>
+  <meta name="description" content="探索 numbot 的 AI 助手、电商运营、模型服务和开发工具，了解 chat2api、qnbot、GPTWork 和 koshop 等产品。">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="numbot · 让 AI 成为你的工作搭档">
+  <meta property="og:description" content="从千牛客服到软件开发，按工作场景找到合适的工具。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/expedition.webp" as="image">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./catalog.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .65a11.64 11.64 0 0 0-3.68 22.69c.58.1.8-.25.8-.56v-2.17c-3.25.7-3.93-1.38-3.93-1.38-.53-1.36-1.3-1.72-1.3-1.72-1.07-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.05 1.8 2.74 1.28 3.41.97.11-.76.41-1.28.74-1.57-2.59-.3-5.32-1.3-5.32-5.76 0-1.27.45-2.32 1.2-3.14-.12-.3-.52-1.48.12-3.1 0 0 .98-.31 3.2 1.2a11.3 11.3 0 0 1 5.83 0c2.22-1.51 3.2-1.2 3.2-1.2.64 1.62.24 2.8.12 3.1.75.82 1.2 1.87 1.2 3.14 0 4.47-2.73 5.46-5.34 5.75.42.36.8 1.07.8 2.16v3.22c0 .31.21.66.8.55A11.64 11.64 0 0 0 12 .65Z"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="7.6"/><path d="m16.5 16.5 4.6 4.6"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5.5 5.5L20 6"/></symbol>
+  </svg>
+  <a href="#main" class="skip">跳到主要内容</a>
+  <header class="topbar">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#home" aria-label="numbot 首页"><img width="40" height="40" src="./assets/mark.svg" alt="">numbot</a>
+      <nav id="navigation" aria-label="主导航">
+        <a href="#home" aria-current="page">首页</a>
+        <a href="#products">产品中心</a>
+        <a href="#scenes">应用场景</a>
+        <a href="#about">关于我们</a>
+      </nav>
+      <div class="actions">
+        <button id="find" class="square" aria-label="搜索产品" aria-keyshortcuts="Control+K Meta+K" title="搜索产品 (Ctrl / ⌘ K)"><svg class="icon"><use href="#search"/></svg></button>
+        <a class="github-link" aria-label="在 GitHub 上查看所有仓库" href="https://github.com/b8vipvip?tab=repositories" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#github"/></svg><span>GitHub</span></a>
+        <button id="menu" class="square" aria-label="打开导航" aria-expanded="false" aria-controls="navigation"><svg class="icon"><use href="#bars"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div id="landing">
+      <section class="hero" id="home" aria-labelledby="headline">
+        <img class="landscape" src="./assets/expedition.webp" fetchpriority="high" alt="系着蓝围巾的 numbot 小机器人站在山顶，眺望云海与群山" width="2172" height="724">
+        <div class="wrap hero-inner">
+          <div class="intro">
+            <h1 id="headline">让 AI 成为<br>你的<span>工作搭档</span></h1>
+            <p>从电商客服到软件开发，<wbr>用 AI 简化每一天的工作。</p>
+            <div class="hero-actions">
+              <a class="button primary" href="#products"><svg class="icon"><use href="#grid"/></svg>探索产品</a>
+              <a class="button light" href="#about">了解 numbot</a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="featured" class="wrap section">
+        <div class="section-head">
+          <h2>精选产品</h2>
+          <a class="browse" href="#products">查看全部产品<svg class="icon"><use href="#grid"/></svg></a>
+        </div>
+        <div class="cards" id="picks"></div>
+        <noscript>请启用 JavaScript 浏览产品目录，或直接访问 <a href="https://github.com/b8vipvip?tab=repositories">GitHub 仓库列表</a>。</noscript>
+      </section>
+      <section id="scenes" class="section">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>应用场景</h2>
+            <div class="switch" role="group" aria-label="切换应用场景">
+              <button aria-pressed="true" data-scene="shop">店铺经营</button>
+              <button aria-pressed="false" data-scene="dev">开发协作</button>
+              <button aria-pressed="false" data-scene="desk">日常办公</button>
+            </div>
+          </div>
+          <div id="scenario" aria-live="polite"></div>
+        </div>
+      </section>
+      <section id="about" class="wrap section about">
+        <div>
+          <h2>关于 numbot</h2>
+          <p>我们从每天遇到的重复工作里寻找产品灵感。客服反复解答同一个问题，开发者在多个页面间追踪一次构建，或是每次打开聊天都要重新选择模型。numbot 把解决这些问题的工具汇集在这里。</p>
+          <p>产品中心也收录了实验项目、资料和 GitHub 分支。标有 Fork 的条目来自其他项目，使用前请查看原仓库的说明和许可。</p>
+          <a class="button dark" href="https://github.com/b8vipvip" rel="noopener noreferrer" target="_blank"><svg class="icon"><use href="#github"/></svg>访问 GitHub</a>
+        </div>
+        <div class="portrait" aria-hidden="true"></div>
+      </section>
+    </div>
+    <section class="wrap directory" id="products" hidden aria-labelledby="catalog-title">
+      <h1 id="catalog-title" tabindex="-1">产品中心</h1>
+      <div class="search-field">
+        <svg class="icon"><use href="#search"/></svg>
+        <input id="query" type="search" placeholder="搜索产品、功能或使用场景" aria-label="搜索产品、功能或使用场景" autocomplete="off" maxlength="120">
+      </div>
+      <div id="filters" class="filters" role="group" aria-label="产品分类"></div>
+      <div class="summary">
+        <p id="results" role="status"></p>
+        <label><input id="original" type="checkbox"> 隐藏 Fork 项目</label>
+      </div>
+      <div class="cards" id="catalog"></div>
+      <div id="empty" hidden><h2>没有匹配的产品</h2><p>试试更短的关键词，或在全部分类里查找。</p><button class="button primary" id="reset">清除筛选</button></div>
+      <button type="button" class="button light" id="more">加载更多</button>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap footer-inner">
+      <a class="brand" href="#home" aria-label="返回 numbot 首页"><img width="33" height="33" src="./assets/mark.svg" alt="">numbot</a>
+      <span>© 2026 numbot</span>
+      <a href="#products">产品中心</a>
+      <a href="https://github.com/b8vipvip/numbot/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+      <a href="https://github.com/b8vipvip" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </footer>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <form method="dialog"><button class="square" aria-label="关闭产品详情" autofocus><svg class="icon"><use href="#close"/></svg></button></form>
+    <div id="detail-content"></div>
+  </dialog>
+</body>
+</html>

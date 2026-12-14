@@ -1,0 +1,28 @@
+name: Website checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check site and catalog
+        run: |
+          node --check app.js
+          node --test tests/site.test.mjs
+      - name: Compare with public GitHub repositories
+        if: github.event_name == 'workflow_dispatch'
+        run: node tests/public-repos.mjs
