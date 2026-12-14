@@ -22,7 +22,8 @@ jobs:
       - name: Check site and catalog
         run: |
           node --check app.js
-          node --test tests/site.test.mjs
+          node --check directory.js
+          node --test tests/*.test.mjs
       - name: Compare with public GitHub repositories
         if: github.event_name == 'workflow_dispatch'
         run: node tests/public-repos.mjs

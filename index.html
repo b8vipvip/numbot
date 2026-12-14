@@ -13,6 +13,7 @@
   <link rel="preload" href="./assets/expedition.webp" as="image">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./catalog.js"></script>
+  <script defer src="./directory.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -22,6 +23,9 @@
     <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
     <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5V21l-7-4.6L5 21V4.5A1.5 1.5 0 0 1 6.5 3Z"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4M8.4 9.5l-3.7 3.7a4.3 4.3 0 1 0 6.1 6.1l3.7-3.7m-5-7.2 3.7-3.7a4.3 4.3 0 1 1 6.1 6.1l-3.7 3.7"/></symbol>
+    <symbol id="compare-icon" viewBox="0 0 24 24"><path d="M12 2v20M8 5H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-4"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5.5 5.5L20 6"/></symbol>
   </svg>
   <a href="#main" class="skip">跳到主要内容</a>
@@ -36,6 +40,7 @@
       </nav>
       <div class="actions">
         <button id="find" class="square" aria-label="搜索产品" aria-keyshortcuts="Control+K Meta+K" title="搜索产品 (Ctrl / ⌘ K)"><svg class="icon"><use href="#search"/></svg></button>
+        <a id="bookmarks" href="#products?saved=1" class="square" aria-label="我的收藏" title="我的收藏"><svg class="icon"><use href="#bookmark"/></svg></a>
         <a class="github-link" aria-label="在 GitHub 上查看所有仓库" href="https://github.com/b8vipvip?tab=repositories" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#github"/></svg><span>GitHub</span></a>
         <button id="menu" class="square" aria-label="打开导航" aria-expanded="false" aria-controls="navigation"><svg class="icon"><use href="#bars"/></svg></button>
       </div>
@@ -86,6 +91,15 @@
         </div>
         <div class="portrait" aria-hidden="true"></div>
       </section>
+      <section id="faq" class="wrap faq">
+        <h2>常见问题</h2>
+        <div>
+          <details><summary>怎么找到适合自己的工具？</summary><p>在<a href="#products">产品中心</a>输入“千牛”“语音”或“Windows”等关键词，再按用途筛选。勾选两到三个项目，就能并排查看它们的用途、使用人群和产品形态。</p></details>
+          <details><summary>在哪里下载或开始使用？</summary><p>打开产品详情，查看安装说明、在线体验或 GitHub 仓库。有些项目处于原型或研究阶段，尚未提供可直接安装的版本。</p></details>
+          <details><summary>收藏和对比会同步到其他设备吗？</summary><p>收藏保存在当前浏览器中，清除网站数据后会丢失。对比选择只在当前页面保留。要换设备查看，可以复制对比链接。分享链接不会改变网站的访问权限。</p></details>
+          <details><summary>可以把项目用于商业产品吗？</summary><p>每个项目的授权范围不同，请查看对应仓库的许可和作者说明。标注 Fork 的项目还需要核对上游许可。</p></details>
+        </div>
+      </section>
     </div>
     <section class="wrap directory" id="products" hidden aria-labelledby="catalog-title">
       <h1 id="catalog-title" tabindex="-1">产品中心</h1>
@@ -96,8 +110,17 @@
       <div id="filters" class="filters" role="group" aria-label="产品分类"></div>
       <div class="summary">
         <p id="results" role="status"></p>
-        <label><input id="original" type="checkbox"> 隐藏 Fork 项目</label>
+        <div class="controls">
+          <button id="saved-only" aria-pressed="false"><svg class="icon"><use href="#bookmark"/></svg>仅收藏 <span id="count">0</span></button>
+          <label><input id="original" type="checkbox"> 隐藏 Fork</label>
+          <select id="order" aria-label="排序方式">
+            <option value="best">推荐排序</option>
+            <option value="az">名称 A–Z</option>
+            <option value="za">名称 Z–A</option>
+          </select>
+        </div>
       </div>
+      <div class="tools-row" hidden><button id="clear-filters">重置筛选</button><button id="copy-filters"><svg class="icon"><use href="#link"/></svg>复制筛选链接</button></div>
       <div class="cards" id="catalog"></div>
       <div id="empty" hidden><h2>没有匹配的产品</h2><p>试试更短的关键词，或在全部分类里查找。</p><button class="button primary" id="reset">清除筛选</button></div>
       <button type="button" class="button light" id="more">加载更多</button>
@@ -108,13 +131,31 @@
       <a class="brand" href="#home" aria-label="返回 numbot 首页"><img width="33" height="33" src="./assets/mark.svg" alt="">numbot</a>
       <span>© 2026 numbot</span>
       <a href="#products">产品中心</a>
+      <a href="#faq">常见问题</a>
       <a href="https://github.com/b8vipvip/numbot/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
       <a href="https://github.com/b8vipvip" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </footer>
+  <aside id="tray" hidden aria-label="待对比产品">
+    <div class="wrap tray-inner">
+      <div id="selection"></div>
+      <div class="tray-actions">
+        <button id="clear-compare">清空</button>
+        <button id="compare" class="button primary" disabled><svg class="icon"><use href="#compare-icon"/></svg><span>开始对比</span></button>
+      </div>
+    </div>
+  </aside>
+  <div id="notice" role="status" class="notice" hidden></div>
   <dialog id="detail" aria-labelledby="detail-title">
-    <form method="dialog"><button class="square" aria-label="关闭产品详情" autofocus><svg class="icon"><use href="#close"/></svg></button></form>
+    <button id="dismiss" class="square" aria-label="关闭产品详情" autofocus><svg class="icon"><use href="#close"/></svg></button>
     <div id="detail-content"></div>
+    <div id="modal-notice" role="status" class="notice" hidden></div>
+  </dialog>
+  <dialog id="manual-copy" aria-labelledby="copy-title">
+    <h2 id="copy-title">复制链接</h2>
+    <p>浏览器无法自动复制，请复制下方已选中的地址。</p>
+    <input id="copy-text" aria-label="链接地址" readonly>
+    <form method="dialog"><button class="button primary">完成</button></form>
   </dialog>
 </body>
 </html>

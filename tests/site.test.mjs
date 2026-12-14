@@ -7,6 +7,7 @@ const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
 const catalog = globalThis.numbotCatalog;
 const html = await read('index.html');
 const app = await read('app.js');
+const directory = await read('directory.js');
 
 test('catalog entries have distinct repository names, categories and introductions', () => {
   assert.ok(catalog.length > 0);
@@ -16,9 +17,10 @@ test('catalog entries have distinct repository names, categories and introductio
     assert.ok(!names.has(item.name.toLowerCase()), item.name);
     names.add(item.name.toLowerCase());
     assert.ok(item.summary.trim() && item.group.trim());
-    assert.ok(app.includes("'" + item.group + "'"), item.name);
+    assert.ok(item.audience.trim() && item.format.trim());
+    assert.ok(directory.includes("'" + item.group + "'"), item.name);
     assert.ok(item.fork === undefined || item.fork === true);
-    assert.deepEqual(Object.keys(item).filter(k => !['name', 'group', 'summary', 'fork', 'kind', 'features'].includes(k)), []);
+    assert.deepEqual(Object.keys(item).filter(k => !['name', 'group', 'summary', 'fork', 'kind', 'features', 'audience', 'format'].includes(k)), []);
   }
 });
 
