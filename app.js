@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const products = globalThis.numbotCatalog;
+  if (!Array.isArray(products) || !globalThis.numbotDirectory) return;
   const $ = selector => document.querySelector(selector);
   const all = selector => [...document.querySelectorAll(selector)];
   const {groups, pageSize, maxCompare, makeCatalog, directoryHash, productHash, compareHash} = globalThis.numbotDirectory;
@@ -73,15 +74,20 @@
     target.hidden = false;
     feedbackTimer = setTimeout(() => { target.hidden = true; }, 2400);
   }
+  let latestCopyRequest = 0;
   async function copyLink(hash) {
-    const url = new URL(location.href);
+    const request = ++latestCopyRequest;
+    const originHref = location.href;
+    const isCurrent = () => request === latestCopyRequest && originHref === location.href;
+    const url = new URL(originHref);
     url.search = '';
     url.hash = hash;
     if (url.protocol === 'file:') return notify('本地文件无法分享，请在网站中复制链接');
     try {
       await navigator.clipboard.writeText(url.href);
-      notify('链接已复制');
+      if (isCurrent()) notify('链接已复制');
     } catch {
+      if (!isCurrent()) return;
       $('#copy-text').value = url.href;
       $('#manual-copy').showModal();
       $('#copy-text').select();
@@ -283,7 +289,11 @@
     syncTray();
     if (selected.length === maxCompare) notify('已选满三个项目，移除一个后可继续添加');
   });
-  $('#clear-compare').addEventListener('click', () => { selected = []; syncTray(); });
+  $('#clear-compare').addEventListener('click', () => {
+    selected = [];
+    syncTray();
+    query.focus({preventScroll:true});
+  });
   $('#selection').addEventListener('click', e => {
     const button = e.target.closest('[data-remove]');
     if (!button) return;
@@ -420,7 +430,10 @@
     else if (node.hasAttribute('data-copy')) copyLink(location.hash);
     else if (node.getAttribute('href')?.startsWith('#') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
       e.preventDefault();
+      const focusLandingHeading = nav.contains(node) && menu.getClientRects().length > 0
+        && ['#home', '#scenes', '#about'].includes(node.hash);
       navigate(node.hash);
+      if (focusLandingHeading) $(node.hash + ' :is(h1, h2)').focus({preventScroll:true});
     }
   });
   function search() {
@@ -445,4 +458,5 @@
   window.addEventListener('scroll', updateNav, {passive:true});
   window.addEventListener('resize', updateNav);
   showPage();
+  $('#catalog-fallback').hidden = true;
 })();

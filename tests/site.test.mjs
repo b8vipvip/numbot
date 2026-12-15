@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile, stat} from 'node:fs/promises';
 import test from 'node:test';
+import {runInNewContext} from 'node:vm';
 import '../catalog.js';
 
 const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
@@ -53,4 +54,32 @@ test('all referenced site assets are available locally', async () => {
   for (const link of html.matchAll(/<a [^>]*target="_blank"[^>]*>/g)) {
     assert.ok(link[0].includes('noopener'), link[0]);
   }
+});
+
+test('clearing comparisons moves focus out of the hidden tray', () => {
+  const start = app.indexOf("$('#clear-compare').addEventListener");
+  const end = app.indexOf("$('#selection').addEventListener", start);
+  assert.ok(start >= 0 && end > start);
+  const context = {
+    selected: ['first', 'second'],
+    trayHidden: false,
+    focused: 'clear-compare',
+    $(selector) {
+      assert.equal(selector, '#clear-compare');
+      return {addEventListener(type, callback) {
+        assert.equal(type, 'click');
+        context.activate = callback;
+      }};
+    },
+    syncTray() { context.trayHidden = context.selected.length === 0; },
+    query: {focus() {
+      assert.equal(context.trayHidden, true);
+      context.focused = 'query';
+    }}
+  };
+  runInNewContext(app.slice(start, end), context);
+  context.activate();
+  assert.equal(context.selected.length, 0);
+  assert.equal(context.trayHidden, true);
+  assert.equal(context.focused, 'query');
 });
