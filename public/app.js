@@ -18,6 +18,7 @@ const icons = {
 const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`
 all('[data-icon]').forEach(el=>el.outerHTML = icon(el.dataset.icon))
 const translated = all('[data-en]').map(el=>[el,el.textContent,el.dataset.en])
+const translatedLabels = all('[data-en-label]').map(el=>[el,el.getAttribute('aria-label'),el.dataset.enLabel])
 const escapeHTML = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let lang = 0
 try { lang = localStorage.getItem('language') === 'en' ? 1 : 0 } catch {}
@@ -481,6 +482,7 @@ function render(scroll=true) {
   const landing = !routes.has(route)
   document.documentElement.lang=t('zh-CN','en')
   translated.forEach(([el,zh,en])=>el.textContent=t(zh,en))
+  translatedLabels.forEach(([el,zh,en])=>el.setAttribute('aria-label',t(zh,en)))
   all('[data-lang]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.lang)===lang)))
   all('nav a').forEach(el=>{
     if (el.hash==='#'+(route||'home')) el.setAttribute('aria-current','page')
