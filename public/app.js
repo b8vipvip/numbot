@@ -44,6 +44,17 @@ function menu(id,open) {
 }
 function closeMenus() { menu('#menu',false); menu('#language',false) }
 document.addEventListener('click',e=>{
+  const playLink = e.target.closest('#home a[href^="#play"], #page .pills a[href^="#play/"]')
+  if (playLink && playLink.hash !== location.hash && !e.defaultPrevented && e.button === 0 &&
+      !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+    e.preventDefault()
+    window.history.pushState(null,'',playLink.hash)
+    closeMenus()
+    render()
+    const heading = $('#page h1')
+    if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}) }
+    return
+  }
   if (e.target.closest('.skip')) { e.preventDefault(); $('#content').focus(); return }
   const section = e.target.closest('#nav a[href^="#"]')
   if (section && $('#nav').classList.contains('open') && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
