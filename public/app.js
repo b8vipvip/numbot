@@ -81,15 +81,28 @@ document.addEventListener('keydown',e=>{ if (e.key === 'Escape') {
   closeMenus()
   activeMenu?.focus()
 } })
+let latestCopyRequest = 0
 async function copyText(el){
+  if (!el) return
+  const request = ++latestCopyRequest
+  const route = location.hash
+  const text = el.textContent
+  const isCurrent = () => request === latestCopyRequest && route === location.hash &&
+    el.isConnected && el.textContent === text
   try {
-    await navigator.clipboard.writeText(el.textContent)
-    notify(t('已复制','Copied'))
+    await navigator.clipboard.writeText(text)
+    if (isCurrent()) notify(t('已复制','Copied'))
   } catch {
+    if (!isCurrent()) return
+    const selection = window.getSelection()
+    if (!selection) {
+      notify(t('请手动选中并复制文字','Select the text and copy it manually.'))
+      return
+    }
     const range = document.createRange()
     range.selectNodeContents(el)
-    window.getSelection().removeAllRanges()
-    window.getSelection().addRange(range)
+    selection.removeAllRanges()
+    selection.addRange(range)
     notify(t('已选中，请手动复制','Text selected. Copy it manually.'))
   }
 }
