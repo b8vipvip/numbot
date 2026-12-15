@@ -102,3 +102,37 @@ test('Pages requests scripts and styles by the content of each published asset',
     }
   }
 })
+
+test('only an accepted curated-example link moves focus after routing', async t=>{
+  const {runInNewContext} = await import('node:vm')
+  const dir = output(t)
+  buildPages(dir)
+  const js = readFileSync(join(dir,'app.js'),'utf8')
+  const start = js.indexOf("document.addEventListener('click',e=>")
+  const end = js.indexOf("document.addEventListener('keydown'", start)
+  assert.ok(start >= 0 && end > start)
+  const actions = []
+  const location = {hash:'#home'}
+  let click
+  const heading = {focus(options) { actions.push(['focus',options.preventScroll]) }}
+  runInNewContext(js.slice(start,end), {
+    document:{addEventListener(type,callback) { assert.equal(type,'click');click=callback }},
+    location, window:{history:{pushState(_state,_title,hash) { actions.push(['push',hash]);location.hash=hash }}},
+    closeMenus:()=>actions.push(['close']),
+    $:selector=>{ assert.equal(selector,'#page h1');return heading },
+    render:()=>actions.push(['render'])
+  })
+  function activate(hash, extras={}){
+    click({button:0, target:{closest:selector=>selector.startsWith('#home a')?{hash}:null},
+      preventDefault:()=>actions.push(['prevent']), ...extras})
+    return actions.splice(0)
+  }
+  assert.deepEqual(activate('#play/vision'),[['prevent'],['push','#play/vision'],['close'],['render'],['focus',true]])
+  assert.equal(heading.tabIndex,-1)
+  for (const event of [{defaultPrevented:true},{ctrlKey:true},{metaKey:true},{shiftKey:true},{altKey:true},{button:1}]) {
+    assert.deepEqual(activate('#play/chat',event),[['close']])
+    assert.equal(location.hash,'#play/vision')
+  }
+  assert.deepEqual(activate('#play/vision'),[['close']])
+  assert.match(js,/window\.addEventListener\('hashchange',\(\)=>render\(\)\)/)
+})
