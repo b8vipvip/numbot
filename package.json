@@ -1,0 +1,15 @@
+{
+  "name": "numbot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "build:pages": "node scripts/build-pages.js",
+    "verify": "node --env-file-if-exists=.env src/verify.js",
+    "keys": "node --env-file-if-exists=.env src/keys.js",
+    "test": "node --test",
+    "check": "node --check public/app.js && node --check public/products/app.js && node --check public/products/directory.js && node --check src/server.js && node --test"
+  }
+}

@@ -1,25 +1,13 @@
 (() => {
   'use strict';
   const products = globalThis.numbotCatalog;
+  if (!Array.isArray(products) || !globalThis.numbotDirectory) return;
   const $ = selector => document.querySelector(selector);
   const all = selector => [...document.querySelectorAll(selector)];
   const {groups, pageSize, maxCompare, makeCatalog, directoryHash, productHash, compareHash} = globalThis.numbotDirectory;
   const {byName, readFilters, matches, names, parseOverlay} = makeCatalog(products);
   const featured = ['chat2api', 'qnbot', 'GPTWork', 'koshop'];
-  const palette = {
-    chat2api: ['#47a4ff', '#1454ff'],
-    qnbot: ['#25d9b4', '#00a982'],
-    GPTWork: ['#ad89ff', '#6940ed'],
-    koshop: ['#ffad4c', '#ff641d'],
-    'AI 助手': ['#a58bfc', '#7153de'],
-    '电商运营': ['#ffab47', '#e86427'],
-    '开发工具': ['#51b4f9', '#2562e5'],
-    '模型服务': ['#648dfb', '#4157d8'],
-    '创意与学习': ['#ff8e96', '#ee567f'],
-    '数据研究': ['#32c2b2', '#098a87'],
-    '基础设施': ['#6a91ba', '#435c87'],
-    '其他': ['#6f8fae', '#3a536d']
-  };
+  const tones = ["chat2api", "qnbot", "GPTWork", "koshop", "AI 助手", "电商运营", "开发工具", "模型服务", "创意与学习", "数据研究", "基础设施", "其他"];
   const marks = {
     chat2api: `<path d="M11 26c0-8.5 6.9-15 16-15s16 6.5 16 15-6.9 15-16 15c-2.6 0-5-.4-7.2-1.5L11 42l2.6-8.1A14 14 0 0 1 11 26Z" fill="none" stroke="white" stroke-width="3.1"/>
       <path d="m22.8 21.4-5 4.5 5 4.5m8.4-9 5 4.5-5 4.5" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/>`,
@@ -36,10 +24,11 @@
   };
   const github = '<svg class="icon" aria-hidden="true"><use href="#github"/></svg>';
   function icon(item) {
-    const [start, end] = palette[item.name] || palette[item.group];
+    const tone = tones.indexOf(tones.includes(item.name) ? item.name : item.group);
+    if (['numbot', 'numbotai'].includes(item.name)) return '<span class="product-icon logo-icon"><img src="../logo.svg" width="40" height="30" alt=""></span>';
     const initials = item.name.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase();
     const graphic = marks[item.name] ? `<svg viewBox="0 0 54 54">${marks[item.name]}</svg>` : initials;
-    return `<span aria-hidden="true" class="product-icon" style="--start:${start};--end:${end}">${graphic}</span>`;
+    return `<span aria-hidden="true" class="product-icon tone-${tone}">${graphic}</span>`;
   }
 
   const escapeText = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -54,6 +43,8 @@
   const external = (url, label, style = 'button light') =>
     `<a class="${style}" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
   const guides = {
+    numbotai: ['../#play', '体验模型'],
+    numbot: ['../', '访问官网'],
     'python-30day': ['https://b8vipvip.github.io/python-30day/', '开始学习'],
     GPTWork: [urlFor(byName.get('GPTWork')) + '/blob/main/docs/INSTALL.md', '安装说明'],
     qnbot: [urlFor(byName.get('qnbot')) + '/blob/master/docs/KNOWLEDGE_CENTER_V2_USER_HELP.md', '知识库帮助'],
@@ -73,15 +64,20 @@
     target.hidden = false;
     feedbackTimer = setTimeout(() => { target.hidden = true; }, 2400);
   }
+  let latestCopyRequest = 0;
   async function copyLink(hash) {
-    const url = new URL(location.href);
+    const request = ++latestCopyRequest;
+    const originHref = location.href;
+    const isCurrent = () => request === latestCopyRequest && originHref === location.href;
+    const url = new URL(originHref);
     url.search = '';
     url.hash = hash;
     if (url.protocol === 'file:') return notify('本地文件无法分享，请在网站中复制链接');
     try {
       await navigator.clipboard.writeText(url.href);
-      notify('链接已复制');
+      if (isCurrent()) notify('链接已复制');
     } catch {
+      if (!isCurrent()) return;
       $('#copy-text').value = url.href;
       $('#manual-copy').showModal();
       $('#copy-text').select();
@@ -113,7 +109,7 @@
     let message = saved ? '已加入我的收藏' : '已取消收藏';
     try { localStorage.setItem(savedKey, JSON.stringify([...favorites])); }
     catch { message += '，当前浏览器仅在本页保留更改'; }
-    if (!$('#products').hidden && filters.saved) renderCatalog();
+    if (filters.saved) renderCatalog();
     updateSaved();
     if (removedFromList) ($('#catalog .save-action') || $('#reset')).focus({preventScroll:true});
     notify(message);
@@ -121,11 +117,11 @@
   window.addEventListener('storage', e => {
     if (e.key !== null && e.key !== savedKey) return;
     try { favorites = new Set(names(JSON.parse(e.newValue))); } catch { return; }
-    if (!$('#products').hidden && filters.saved) renderCatalog();
+    if (filters.saved) renderCatalog();
     updateSaved();
   });
 
-  function card(item, withActions = false) {
+  function card(item) {
     const badges = metadata(item);
     const name = escapeText(item.name);
     const content = `<button type="button" class="card" data-product="${name}" aria-haspopup="dialog">
@@ -134,13 +130,13 @@
       <span class="card-summary">${escapeText(item.summary)}</span>
       ${badges.length ? `<span class="meta">${badges.join(' · ')}</span>` : ''}
     </button>`;
-    if (!withActions) return content;
     return `<article class="entry">${content}<div class="entry-actions">
       <label><input type="checkbox" data-compare="${name}" aria-label="对比 ${name}"> 对比</label>
       ${favoriteButton(item)}
     </div></article>`;
   }
-  $('#picks').innerHTML = featured.map(name => card(byName.get(name))).join('');
+  $('#picks').innerHTML = featured.map(name => `<button data-product="${name}" aria-haspopup="dialog">${name}</button>`).join('');
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) $('kbd').textContent = '⌘ K';
   updateSaved();
   function mini(name) {
     return `<button class="mini" data-product="${escapeText(name)}" aria-haspopup="dialog">${icon(byName.get(name))}${escapeText(name)}</button>`;
@@ -163,7 +159,7 @@
       <div class="links">${external(urlFor(item), github + '查看 GitHub 仓库', 'button dark')}${guide ? external(...guide) : ''}</div>
       <div class="utilities">${favoriteButton(item, true)}<button data-copy>${glyph('link')}复制链接</button></div>
       ${related.length ? `<div class="related"><h3>同类项目</h3><div class="tools">${related.map(p => mini(p.name)).join('')}</div></div>` : ''}`;
-    document.title = item.name + ' · numbot';
+    document.title = item.name + ' · Numbot AI';
   }
 
   function syncTray() {
@@ -171,7 +167,7 @@
       box.checked = selected.includes(box.dataset.compare);
       box.disabled = !box.checked && selected.length >= maxCompare;
     }
-    $('#tray').hidden = !selected.length || $('#products').hidden;
+    $('#tray').hidden = !selected.length;
     $('#selection').innerHTML = selected.map(name =>
       `<button class="remove" data-remove="${escapeText(name)}" aria-label="移除 ${escapeText(name)}"><span>${escapeText(name)}</span>${glyph('close')}</button>`
     ).join('');
@@ -196,7 +192,7 @@
         <tbody>${rows.map(([heading, value]) => `<tr><th scope="row">${heading}</th>${items.map(p => `<td>${value(p)}</td>`).join('')}</tr>`).join('')}</tbody></table>
       </div>
       <div class="utilities"><button data-copy>${glyph('link')}复制对比链接</button></div>`;
-    document.title = '产品对比 · numbot';
+    document.title = '产品对比 · Numbot AI';
   }
 
   const scenes = {
@@ -241,7 +237,7 @@
     $('#saved-only').setAttribute('aria-pressed', String(filters.saved));
     $('.tools-row').hidden = directoryHash({...filters,limit:pageSize}) === '#products';
     $('#copy-filters').hidden = filters.saved;
-    $('#catalog').innerHTML = hits.slice(0,filters.limit).map(item => card(item,true)).join('');
+    $('#catalog').innerHTML = hits.slice(0,filters.limit).map(card).join('');
     $('#results').textContent = `共 ${hits.length} 个项目`;
     $('#empty').hidden = hits.length > 0;
     const noFavorites = filters.saved && !favorites.size;
@@ -283,7 +279,11 @@
     syncTray();
     if (selected.length === maxCompare) notify('已选满三个项目，移除一个后可继续添加');
   });
-  $('#clear-compare').addEventListener('click', () => { selected = []; syncTray(); });
+  $('#clear-compare').addEventListener('click', () => {
+    selected = [];
+    syncTray();
+    query.focus({preventScroll:true});
+  });
   $('#selection').addEventListener('click', e => {
     const button = e.target.closest('[data-remove]');
     if (!button) return;
@@ -301,28 +301,16 @@
     menu.setAttribute('aria-label', open ? '关闭导航' : '打开导航');
     menu.querySelector('use').setAttribute('href', open ? '#close' : '#bars');
   }
-  menu.addEventListener('click', () => toggleMenu(!nav.classList.contains('open')));
+  menu.addEventListener('click', () => {
+    toggleMenu(!nav.classList.contains('open'));
+    if (nav.classList.contains('open')) nav.querySelector('a').focus({preventScroll:true});
+  });
   document.addEventListener('click', e => {
     if (!menu.contains(e.target)) toggleMenu(false);
   });
   document.addEventListener('focusin', e => {
     if (!e.target.closest('.topbar')) toggleMenu(false);
   });
-  function markActive(section) {
-    for (const a of nav.querySelectorAll('a')) {
-      if (a.hash === '#' + section) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    }
-  }
-  function updateNav() {
-    if (!$('#products').hidden) return;
-    const baseline = $('.topbar').offsetHeight + 100;
-    const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-    if ($('#about').getBoundingClientRect().top <= baseline || end) markActive('about');
-    else if ($('#scenes').getBoundingClientRect().top <= baseline) markActive('scenes');
-    else markActive('home');
-  }
-
   // Keep the opener and reading position out of public product/share links.
   history.scrollRestoration = 'manual';
   function savePosition(opener = '') {
@@ -332,7 +320,7 @@
     if (!key) return;
     const node = key === 'compare' ? $('#compare') : all('[data-product]').find(button =>
       button.dataset.product === key.name && button.closest('section')?.id === key.section && button.offsetWidth > 0);
-    (node || ($('#products').hidden ? $('#main') : query)).focus({preventScroll:true});
+    (node || query).focus({preventScroll:true});
   }
   function displayOverlay(overlay) {
     $('#notice').hidden = true;
@@ -353,7 +341,7 @@
   function openOverlay(hash, opener) {
     if (dialog.open) history.replaceState(history.state, '', hash);
     else {
-      const base = location.hash || '#home';
+      const base = location.hash || '#products';
       savePosition(opener);
       history.pushState({base, y:window.scrollY}, '', hash);
     }
@@ -371,26 +359,20 @@
     const overlay = parseOverlay(location.hash);
     const hash = overlay ? state.base || '#products' : location.hash;
     const target = hash.slice(1).split('?')[0];
-    const directory = target === 'products';
     if (dialog.open) dialog.close();
     toggleMenu(false);
-    $('#landing').hidden = directory;
-    $('#products').hidden = !directory;
-    document.title = directory ? '产品中心 · numbot' : 'numbot · 让 AI 成为你的工作搭档';
-    if (directory) {
-      filters = readFilters(hash);
-      if (overlay?.list) selected = overlay.list;
-      renderCatalog();
-      markActive('products');
-      $('#catalog-title').focus({preventScroll:true});
-    } else {
-      syncTray();
-      if (target === 'main') $('#main').focus({preventScroll:true});
-    }
+    document.title = '产品中心 · Numbot AI';
+    filters = readFilters(hash);
+    if (overlay?.list) selected = overlay.list;
+    renderCatalog();
+    const destination = ['scenes','about','faq','featured'].includes(target) ? document.getElementById(target) : null;
     if (Number.isFinite(state.y)) window.scrollTo(0,state.y);
-    else if (['scenes','about','faq'].includes(target)) document.getElementById(target).scrollIntoView();
+    else if (destination) destination.scrollIntoView();
     else window.scrollTo(0,0);
-    updateNav();
+    if (!overlay && !state.opener) {
+      const focus = target === 'main' ? $('#main') : destination?.querySelector('h2,button') || $('#catalog-title');
+      focus.focus({preventScroll:true});
+    }
     if (overlay?.invalid) {
       history.replaceState({}, '', '#products');
       notify('链接中的项目不可用，请在目录中重新查找');
@@ -420,13 +402,15 @@
     else if (node.hasAttribute('data-copy')) copyLink(location.hash);
     else if (node.getAttribute('href')?.startsWith('#') && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
       e.preventDefault();
+      const focusLandingHeading = nav.contains(node) && menu.getClientRects().length > 0
+        && ['#products', '#home', '#scenes', '#about'].includes(node.hash);
       navigate(node.hash);
+      if (focusLandingHeading) $(node.hash + ' :is(h1, h2)').focus({preventScroll:true});
     }
   });
   function search() {
     if (document.querySelector('dialog[open]')) return;
-    if ($('#products').hidden) navigate('#products');
-    else window.scrollTo(0,0);
+    window.scrollTo(0,0);
     query.focus();
     query.select();
   }
@@ -442,7 +426,6 @@
     }
   });
   window.addEventListener('popstate', showPage);
-  window.addEventListener('scroll', updateNav, {passive:true});
-  window.addEventListener('resize', updateNav);
   showPage();
+  $('#catalog-fallback').hidden = true;
 })();

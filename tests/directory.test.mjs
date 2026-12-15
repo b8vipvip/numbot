@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../catalog.js';
-import '../directory.js';
+import '../public/products/catalog.js';
+import '../public/products/directory.js';
 
 const {makeCatalog, directoryHash, productHash, compareHash, groups, pageSize} = globalThis.numbotDirectory;
 const items = globalThis.numbotCatalog;
