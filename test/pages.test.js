@@ -60,7 +60,7 @@ test('one Pages deployment serves the catalog, homepage and working featured lin
   for (const [,file] of products.matchAll(/(?:src|href)="(\.{1,2}\/[^"#]+)"/g)) {
     const url = new URL(file,base+'products/')
     assert.ok(url.href.startsWith(base),file)
-    assert.ok(readFileSync(join(dir,url.href.slice(base.length))).length,file)
+    assert.ok(readFileSync(join(dir,url.href.slice(base.length).split('?')[0])).length,file)
   }
   await import('../public/products/catalog.js')
   const names = new Set(globalThis.numbotCatalog.map(item=>item.name))
@@ -85,5 +85,20 @@ test('legacy catalog fragments move to products intact while model routes stay o
   for (const hash of ['#products','#products?saved=1','#products?q=%E5%8D%83%E7%89%9B','#product/qnbot',
       '#compare?p=chat2api&p=qnbot','#about','#featured','#scenes','#faq']) {
     assert.equal(run(hash),'./products/'+hash)
+  }
+})
+
+test('Pages requests scripts and styles by the content of each published asset',async t=>{
+  const {createHash} = await import('node:crypto')
+  const dir = output(t)
+  buildPages(dir)
+  for (const folder of ['','products']) {
+    const html = readFileSync(join(dir,folder,'index.html'),'utf8')
+    const assets = readdirSync(join(dir,folder)).filter(name=>/\.(js|css)$/.test(name))
+    assert.ok(assets.length>=2)
+    for (const asset of assets) {
+      const hash = createHash('sha256').update(readFileSync(join(dir,folder,asset))).digest('hex')
+      assert.ok(html.includes('"./'+asset+'?v='+hash.slice(0,12)+'"'),folder+'/'+asset)
+    }
   }
 })
