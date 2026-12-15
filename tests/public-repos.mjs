@@ -1,7 +1,7 @@
 // Public catalog audit. No token, personal profile or private repository access.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import '../catalog.js';
+import '../public/products/catalog.js';
 
 async function publicRepos() {
   const rows = [];

@@ -1,0 +1,85 @@
+name: Numbot CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run check
+      - name: Validate the static build
+        run: npm run build:pages
+      - name: Check catalog against public GitHub metadata
+        if: github.event_name == 'workflow_dispatch'
+        run: node tests/public-repos.mjs
+      - name: Check deployment and start an isolated smoke test
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 90 app
+          docker compose exec -T app node -e "fetch('http://127.0.0.1:3000/api/config').then(r=>r.json()).then(s=>{if (s.live!==false) process.exit(1)})"
+          docker compose run --rm --no-deps edge caddy validate --config /etc/caddy/Caddyfile
+      - if: always()
+        run: docker compose down --volumes
+
+  publish-pages:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: numbot-static-site
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build static site for the configured Pages address
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          site=$(gh api "repos/$GITHUB_REPOSITORY/pages")
+          jq -e '.source.branch == "gh-pages" and .source.path == "/"' <<< "$site" >/dev/null
+          PAGES_BASE_URL="$(jq -er .html_url <<< "$site")" npm run build:pages
+          node --check pages-dist/app.js
+          node --check pages-dist/products/app.js
+      - name: Fast-forward gh-pages and request the Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main refs/heads/gh-pages:refs/remotes/origin/gh-pages
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "A newer main commit superseded this run."
+            exit 0
+          fi
+          publish="$RUNNER_TEMP/site"
+          git worktree add --detach "$publish" origin/gh-pages
+          # Remove the old root catalog and obsolete files. Preserve a future custom domain.
+          git -C "$publish" rm -rq --ignore-unmatch -- . ':(exclude)CNAME'
+          cp -a pages-dist/. "$publish/"
+          cd "$publish"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish site for $GITHUB_SHA"
+            git push origin HEAD:refs/heads/gh-pages
+          elif [ "$(git log -1 --format=%s)" != "Publish site for $GITHUB_SHA" ]; then
+            echo "Static assets unchanged."
+            exit 0
+          fi
+          # Pushes authenticated with GITHUB_TOKEN do not trigger branch builds.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status

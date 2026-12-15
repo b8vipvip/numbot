@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
 
-const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+const read = path => readFile(new URL('../public/products/' + path, import.meta.url), 'utf8');
 const [html, catalog, directory, app] = await Promise.all(
   ['index.html', 'catalog.js', 'directory.js', 'app.js'].map(read)
 );
