@@ -117,7 +117,16 @@
   window.addEventListener('storage', e => {
     if (e.key !== null && e.key !== savedKey) return;
     try { favorites = new Set(names(JSON.parse(e.newValue))); } catch { return; }
-    if (filters.saved) renderCatalog();
+    if (filters.saved) {
+      const focused = document.activeElement;
+      const key = focused?.closest('#catalog') && ['product', 'save', 'compare'].find(key => focused.dataset[key]);
+      renderCatalog();
+      if (key && !focused.isConnected) {
+        const replacement = all('#catalog [data-' + key + ']').find(node =>
+          node.dataset[key] === focused.dataset[key] && !node.disabled);
+        (replacement || query).focus({preventScroll:true});
+      }
+    }
     updateSaved();
   });
 
