@@ -263,7 +263,7 @@ function examples(){
 print(unique([3, 1, 3, 2, 1]))
 # [3, 1, 2]
 
-${t('字典保留键的插入顺序，重复元素只会出现一次。该写法适用于可哈希的元素。','Dictionary keys keep insertion order. This works with hashable elements.')}`]
+# ${t('字典保留键的插入顺序，重复元素只会出现一次。该写法适用于可哈希的元素。','Dictionary keys keep insertion order. This works with hashable elements.')}`]
   ]
 }
 const talkLabel = () => t('开始对话','Start chatting')
