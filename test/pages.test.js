@@ -11,6 +11,16 @@ function output(t) {
   return dir
 }
 
+test('home includes public documentation fallback without scripting',t=>{
+  const dir = output(t)
+  buildPages(dir)
+  const html = readFileSync(join(dir,'index.html'),'utf8')
+  const fallback = html.match(/<noscript>(.*?)<\/noscript>/s)?.[1] || ''
+  assert.match(fallback,/API 文档.*JavaScript/)
+  assert.match(fallback,/href="https:\/\/github\.com\/b8vipvip\/numbot\/blob\/main\/README\.md"/)
+  assert.match(fallback,/lang="en".*API documentation/)
+})
+
 test('Pages publishes only the static showcase and all assets resolve in the project directory',t=>{
   const dir = output(t)
   const base = buildPages(dir)
