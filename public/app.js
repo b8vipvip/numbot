@@ -43,6 +43,9 @@ function menu(id,open) {
   else $('#languages').hidden = !open
 }
 function closeMenus() { menu('#menu',false); menu('#language',false) }
+matchMedia('(max-width:930px)').addEventListener('change', e => {
+  if (!e.matches) menu('#menu',false)
+})
 document.addEventListener('click',e=>{
   if (e.target.closest('.skip')) { e.preventDefault(); $('#content').focus(); return }
   const section = e.target.closest('#nav a[href^="#"]')
