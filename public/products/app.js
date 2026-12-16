@@ -305,6 +305,9 @@
     toggleMenu(!nav.classList.contains('open'));
     if (nav.classList.contains('open')) nav.querySelector('a').focus({preventScroll:true});
   });
+  window.matchMedia('(max-width: 930px)').addEventListener('change', e => {
+    if (!e.matches && nav.classList.contains('open')) toggleMenu(false);
+  });
   document.addEventListener('click', e => {
     if (!menu.contains(e.target)) toggleMenu(false);
   });
