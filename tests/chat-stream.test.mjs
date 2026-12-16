@@ -16,7 +16,7 @@ function page(turns) {
   const notices = [], requests = []
   const context = {
     AbortController, TextDecoderStream, Blob,
-    busy:false, history:[], draft:'first question', fileData:'',
+    busy:false, history:[], draft:'first question', fileData:'', attachmentRead:0,
     cfg:{model:'fixture-model'}, key:'fixture-only',
     set draftText(value) { this.draft = value },
     showAttachment(){}, drawThread(){},
