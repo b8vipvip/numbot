@@ -392,6 +392,8 @@ async function send(e){
       }
       if (ctrl===active && $('#thread')) $('#thread .answer:last-child pre').textContent=answer.text
     }
+    // A finished stream without visible text cannot become a valid history turn.
+    if (!answer.text.trim()) throw new Error('incomplete')
     summary = undefined
   } catch (err) {
     if (ctrl!==active) return
