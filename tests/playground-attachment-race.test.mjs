@@ -32,6 +32,7 @@ async function fixture() {
       documentElement: {hasAttribute: () => true},
       addEventListener() {},
     },
+    matchMedia: () => ({matches: false, addEventListener() {}}),
     location: {hash: '#play'},
     window: {addEventListener() {}, scrollTo() {}},
     localStorage: {getItem: () => null},
