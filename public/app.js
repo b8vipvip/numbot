@@ -24,6 +24,7 @@ try { lang = localStorage.getItem('language') === 'en' ? 1 : 0 } catch {}
 const t = (zh,en) => lang ? en : zh
 let key = '', summary, active, busy = false, draft = '', fileData = '', history = []
 let codeIndex = 0, toastTimer
+let attachmentRead = 0
 let cfg = {live:false, model:'numbot-multimodal', input:null, output:null, perImage:null, max:2048, rpm:20}
 const base = 'https://numbot.cn/v1'
 function status() {
@@ -307,18 +308,19 @@ function playground(id) {
   }
   $('#composer').onsubmit = send
   $('#clear').onclick = ()=>{ clearChat(); playground() }
-  $('#remove').onclick = ()=>{ fileData=''; showAttachment() }
+  $('#remove').onclick = ()=>{ attachmentRead++; fileData=''; showAttachment() }
   if (cfg.image) {
     $('#add').onclick = ()=>$('#file').click()
     $('#file').onchange = e=>{
       const file=e.target.files[0]
       if (!file) return
+      const read = ++attachmentRead
       if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>4194304) {
         notify(t('请选择不超过 4 MiB 的 PNG、JPEG 或 WebP 图片。','Choose a PNG, JPEG or WebP up to 4 MiB.'))
       } else {
         const reader = new FileReader()
         reader.onload = ()=>{
-          if (area.isConnected && !busy) {fileData = reader.result; showAttachment()}
+          if (read === attachmentRead && area.isConnected && !busy) {fileData = reader.result; showAttachment()}
         }
         reader.readAsDataURL(file)
       }
@@ -329,6 +331,7 @@ function playground(id) {
   drawThread()
 }
 function clearChat() {
+  attachmentRead++
   active?.abort()
   active = undefined
   busy = false
@@ -366,6 +369,7 @@ async function send(e){
   const ctrl = new AbortController()
   active = ctrl
   history.push(user,answer)
+  attachmentRead++
   busy = true
   draft=fileData=$('textarea').value=''
   showAttachment()
