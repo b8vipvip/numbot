@@ -34,12 +34,13 @@ async function fixture(t, mode = 'normal', env = {}) {
     const counts = mode==='no-usage'?undefined:usage
     if (payload.stream) {
       res.writeHead(200,{'Content-Type':'text/event-stream'})
-      const data = obj=>res.write('data: '+JSON.stringify(obj)+'\r\n\r\n')
-      res.write(': keepalive\r\n\r\n')
+      const separator = mode==='cr-only'?'\r\r':'\r\n\r\n'
+      const data = obj=>res.write('data: '+JSON.stringify(obj)+separator)
+      res.write(': keepalive'+separator)
       data({model:'internal-model',choices:[{delta:{role:'assistant',content:'你好'},finish_reason:null}]})
       data({choices:[{delta:{},finish_reason:'stop'}]})
       data({choices:[],usage:counts})
-      res.end(mode==='partial'?'':'data: [DONE]\r\n\r\n')
+      res.end(mode==='partial'?'':'data: [DONE]'+separator)
       return
     }
     res.end(JSON.stringify({model:'internal-model',choices:[{message:{content:'你好'},finish_reason:'stop'}],usage:counts}))
@@ -132,6 +133,28 @@ test('SSE decoding tolerates split UTF-8 characters and split CRLF boundaries',a
     controller.close()
   }})
   assert.deepEqual(await Array.fromAsync(events(source)),['雪山','[DONE]'])
+})
+
+test('CR-only upstream events reach the client and record usage once',async t=>{
+  const {get,post} = await fixture(t,'cr-only')
+  const response = await post({...body,stream:true})
+  assert.equal(response.status,200)
+  const frames = await Array.fromAsync(events(response.body))
+  assert.equal(frames.pop(),'[DONE]')
+  const chunks = frames.map(s=>JSON.parse(s))
+  assert.equal(chunks[0].choices[0].delta.content,'你好')
+  assert.deepEqual(chunks.filter(chunk=>chunk.usage).map(chunk=>chunk.usage),[usage])
+  assert.equal((await (await get('/api/usage')).json()).calls,1)
+})
+
+test('SSE decoding accepts mixed line endings without treating a split CRLF as two lines',async()=>{
+  const source = new ReadableStream({start(controller){
+    for(const byte of new TextEncoder().encode(': keepalive\r\ndata: first\rdata: second\n\rdata: 雪山\r\n\ndata: [DONE]\r\r')) {
+      controller.enqueue(Uint8Array.of(byte))
+    }
+    controller.close()
+  }})
+  assert.deepEqual(await Array.fromAsync(events(source)),['first\nsecond','雪山','[DONE]'])
 })
 
 for (const mode of ['partial','no-usage']) {
