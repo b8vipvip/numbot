@@ -306,7 +306,11 @@ function playground(id) {
     }
   }
   $('#composer').onsubmit = send
-  $('#clear').onclick = ()=>{ clearChat(); playground() }
+  $('#clear').onclick = ()=>{
+    clearChat()
+    playground()
+    $('#composer textarea').focus()
+  }
   $('#remove').onclick = ()=>{ fileData=''; showAttachment() }
   if (cfg.image) {
     $('#add').onclick = ()=>$('#file').click()
