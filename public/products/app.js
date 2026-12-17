@@ -355,6 +355,9 @@
     }
   }
   function showPage() {
+    latestCopyRequest++;
+    const manualCopy = $('#manual-copy');
+    if (manualCopy.open) manualCopy.close();
     const state = history.state || {};
     const overlay = parseOverlay(location.hash);
     const hash = overlay ? state.base || '#products' : location.hash;
