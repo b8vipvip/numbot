@@ -419,7 +419,7 @@ let connection = 0
 async function connect(token) {
   const request = ++connection
   try {
-    const response = await fetch('/api/usage',{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'})
+    const response = await fetch('/api/usage',{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:globalThis.AbortSignal?.timeout?.(8000)})
     if (!response.ok) throw new Error(String(response.status))
     const data = await response.json()
     if (request !== connection || !$('#account')) return
