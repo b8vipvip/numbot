@@ -78,15 +78,18 @@ function usageOf(data) {
   return {prompt_tokens:a, completion_tokens:b, total_tokens:a+b}
 }
 
-// Split complete SSE events after decoding, including fragmented UTF-8 and CRLF boundaries.
+// Normalize the three SSE line endings, including CRLF across chunks.
 export async function* events(source) {
-  let buffer = ''
+  let buffer = '', afterCR = false
   for await (const chunk of source.pipeThrough(new TextDecoderStream())) {
-    buffer += chunk
+    if (!chunk) continue
+    const text = afterCR && chunk[0] === '\n' ? chunk.slice(1) : chunk
+    afterCR = chunk.endsWith('\r')
+    buffer += text.replace(/\r\n?/g,'\n')
     let end
-    while ((end = /\r?\n\r?\n/.exec(buffer))) {
-      const lines = buffer.slice(0,end.index).split(/\r?\n/)
-      buffer = buffer.slice(end.index + end[0].length)
+    while ((end = buffer.indexOf('\n\n')) !== -1) {
+      const lines = buffer.slice(0,end).split('\n')
+      buffer = buffer.slice(end + 2)
       const data = lines.filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trimStart()).join('\n')
       if (data) yield data
     }
