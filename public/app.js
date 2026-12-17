@@ -423,9 +423,11 @@ async function connect(token) {
     if (!response.ok) throw new Error(String(response.status))
     const data = await response.json()
     if (request !== connection || !$('#account')) return
+    const usage = key === token ? $('#usage') : null
     key = token
     summary = data
-    dashboard()
+    if (usage) usage.innerHTML = usageDetails()
+    else dashboard()
   } catch (err) {
     if (request!==connection) return
     if (err.message==='401') disconnect()
@@ -438,6 +440,10 @@ function disconnect(){
   summary=undefined
   clearChat()
   dashboard()
+}
+function usageDetails() {
+  return summary ? definition([['ID',escapeHTML(summary.id)],['UTC',summary.month],[t('完整请求','Completed requests'),summary.calls],
+    [t('输入 Token','Input tokens'),summary.input],[t('输出 Token','Output tokens'),summary.output],[t('图片','Images'),summary.images]]) : ''
 }
 function dashboard(){
   page.innerHTML = title(consoleLabel(),cfg.live ? cfg.model : status())+'<div class="panel" id="account"></div>'
@@ -455,8 +461,7 @@ function dashboard(){
     $('#auth').onsubmit=e=>{ e.preventDefault();connect($('#token').value.trim()) }
   } else {
     account.innerHTML = `<div class="row"><h2>${t('本月用量','Monthly usage')}</h2><button id="disconnect" class="text">${t('断开连接','Disconnect')}</button></div>
-      ${summary?definition([['ID',escapeHTML(summary.id)],['UTC',summary.month],[t('完整请求','Completed requests'),summary.calls],
-        [t('输入 Token','Input tokens'),summary.input],[t('输出 Token','Output tokens'),summary.output],[t('图片','Images'),summary.images]]):''}
+      <div id="usage">${usageDetails()}</div>
       <div class="actions">${link('play',talkLabel())}<button class="button outline" id="refresh">${t('刷新用量','Refresh usage')}</button></div>`
     $('#refresh').onclick = ()=>connect(key)
     $('#disconnect').onclick = disconnect
