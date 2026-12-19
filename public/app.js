@@ -393,6 +393,7 @@ async function send(e){
       if (ctrl===active && $('#thread')) $('#thread .answer:last-child pre').textContent=answer.text
     }
     summary = undefined
+    usageRevision++
   } catch (err) {
     if (ctrl!==active) return
     history.splice(-2)
@@ -416,13 +417,17 @@ async function send(e){
   }
 }
 let connection = 0
+let usageRevision = 0
 async function connect(token) {
   const request = ++connection
+  const revision = usageRevision
   try {
     const response = await fetch('/api/usage',{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'})
     if (!response.ok) throw new Error(String(response.status))
     const data = await response.json()
     if (request !== connection || !$('#account')) return
+    // A reply can finish while this usage snapshot is in flight.
+    if (token === key && revision !== usageRevision) return connect(token)
     key = token
     summary = data
     dashboard()
